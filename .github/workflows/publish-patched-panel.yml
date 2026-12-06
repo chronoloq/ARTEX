@@ -7,7 +7,7 @@ name: publish-patched-panel
 # ghcr.io/baarai/artex image.
 on:
   push:
-    branches: ["sandbox-identity-fix"]
+    branches: ["chronoloq-deploy"]
   workflow_dispatch:
 
 permissions:
