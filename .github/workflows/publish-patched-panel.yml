@@ -1,10 +1,17 @@
 name: publish-patched-panel
-# Temporary, fork-only workflow: publishes the panel image built from this
-# branch (upstream main + the sandbox-identity-fix patch, not yet merged
-# upstream) to this fork's own GHCR namespace, so Chronoloq's own deployment
-# can run the fix while PR BaaRai/ARTEX#1057 is in review. Delete this
-# workflow once that PR merges and the deployment reverts to the official
-# ghcr.io/baarai/artex image.
+# Temporary, fork-only workflow: BaaRai/ARTEX#1057 (the sandbox-identity
+# fix this fork existed to carry) merged upstream on 2026-12-08, so this
+# branch now carries no patch of its own; it is a plain mirror of upstream
+# main (see PENTESTER_EXECUTION_BATCH32.md and BATCH33.md in
+# chronoloq/ApiSecurityScanner for the full verification, including that
+# two further fork-only commits made since the fork's last sync
+# (2f6d5fa4, 634cf93a) are themselves fully superseded by upstream's own
+# equivalent-or-stronger fixes). It still publishes a panel image to this
+# fork's own GHCR namespace only because no official ghcr.io/baarai/artex
+# release has been cut past v0.7.1 (578 commits behind) that actually
+# contains the merged fix. Delete this workflow, drop this fork, and point
+# the deployment at the official ghcr.io/baarai/artex image once BaaRai
+# cuts a release past v0.7.1.
 on:
   push:
     branches: ["chronoloq-deploy"]
@@ -31,7 +38,7 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=sandbox-identity-fix
+            type=raw,value=upstream-main
             type=sha,prefix=
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -41,13 +48,13 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            ARTEX_VERSION=sandbox-identity-fix
+            ARTEX_VERSION=upstream-main
             ARTEX_REVISION=${{ github.sha }}
       - name: Verify the image pulls anonymously
         run: |
           cfg="$(mktemp -d)"
           for attempt in 1 2 3; do
-            if DOCKER_CONFIG="$cfg" docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY,,}:sandbox-identity-fix" >/dev/null; then
+            if DOCKER_CONFIG="$cfg" docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY,,}:upstream-main" >/dev/null; then
               exit 0
             fi
             sleep 10
